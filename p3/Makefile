@@ -1,5 +1,5 @@
 CC = cc -std=c99 -Wall -Wextra
-#CFLAGS = -O3
+CFLAGS = -O3
 LDLIBS = -lm
 
 PROGRAMS = exercise1 \

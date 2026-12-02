@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
 
 #include "gen.h"
 #include "search.h"
@@ -209,52 +210,3 @@ int lin_auto_search(int *table, int F, int L, int key, int *ppos) {
     return cdc;
 }
 
-
-static double uniform_rand(void) {
-    return (double)rand() / ((double)RAND_MAX + 1.0);
-}
-
-void uniform_key_generator(int* keys, int n_keys, int max) {
-    if (!keys || n_keys <= 0 || max <= 0) return;
-
-    for (int i = 0; i < n_keys; i++) {
-        keys[i] = (int)(uniform_rand() * max);
-    }
-}
-
-
-void potential_key_generator(int* keys, int n_keys, int max) {
-    if (!keys || n_keys <= 0 || max <= 0) return;
-
-
-    double exponent = 2.0; 
-
-    for (int i = 0; i < n_keys; i++) {
-        double u = uniform_rand();
-        /* Al elevar u in [0,1) a una potencia > 1, los valores se acercan a 0 */
-        keys[i] = (int)(pow(u, exponent) * max);
-    }
-}
-
-
-void gaussian_key_generator(int* keys, int n_keys, int max) {
-    if (!keys || n_keys <= 0 || max <= 0) return;
-
-    double mean = max / 2.0;
-    double std_dev = max / 6.0;
-
-    for (int i = 0; i < n_keys; i++) {
-        double sum = 0.0;
-
-        for (int j = 0; j < 12; j++) {
-            sum += uniform_rand();
-        }
-        double z = sum - 6.0;
-        int val = (int)(mean + z * std_dev);
-
-        if (val < 0) val = 0;
-        if (val >= max) val = max - 1;
-
-        keys[i] = val;
-    }
-}

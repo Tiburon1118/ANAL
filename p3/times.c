@@ -10,7 +10,8 @@
  */
 
 #include "times.h"
-#include "sorting.h"
+#include "search.h"
+#include "gen.h"
 #include "permutations.h"
 
 /**
