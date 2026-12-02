@@ -11,6 +11,9 @@
 #endif
 
 #include "search.h"
+#include <time.h>
+#include <stdlib.h>
+#include <stdio.h>
 
 typedef struct {
     int size;           /* Dictionary size. */
@@ -37,15 +40,7 @@ typedef struct {
  * @return OK on success; ERR if arguments, allocation, measurement, or writing
  *         fails.
  */
-short generate_search_times(pfunc_search method,
-                            char order,
-                            char *file,
-                            int min_size,
-                            int max_size,
-                            int size_incr,
-                            int n_perms,
-                            pfunc_key_generator generator,
-                            int n_keys);
+short generate_search_times(pfunc_search method, char order, char *file, int min_size, int max_size, int size_incr, int n_perms, pfunc_key_generator generator, int n_keys);
 
 /**
  * Measures searches in one randomly permuted dictionary.
@@ -61,13 +56,7 @@ short generate_search_times(pfunc_search method,
  * @return OK on success; ERR if arguments, allocation, measurement, or timing
  *         fails.
  */
-short average_search_time(pfunc_search method,
-                          char order,
-                          int size,
-                          int n_perms,
-                          pfunc_key_generator generator,
-                          int n_keys,
-                          PTIME_AA ptime);
+short average_search_time(pfunc_search method, char order, int size, int n_perms, pfunc_key_generator generator, int n_keys, PTIME_AA ptime);
 
 /**
  * Writes measurement records as five whitespace-separated columns:
@@ -79,8 +68,6 @@ short average_search_time(pfunc_search method,
  * @param n_times Number of records in times.
  * @return OK on success; ERR if arguments or file operations fail.
  */
-short save_time_table(char *file,
-                      PTIME_AA times,
-                      int n_times);
+short save_time_table(char *file, PTIME_AA times, int n_times);
 
 #endif
