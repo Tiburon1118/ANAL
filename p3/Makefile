@@ -29,5 +29,16 @@ exercise2: exercise2.c search.o permutations.o gen.o
 exercise3: exercise3.c times.o search.o permutations.o gen.o
 	$(CC) $(CFLAGS) -o $@ exercise3.c times.o search.o permutations.o gen.o $(LDLIBS)
 
+exercise1_test:
+	@echo Running exercise1
+	@./exercise1 --keys 7 --max 10 --generator potential
+
+exercise2_test:
+	@echo Running exercise2
+	@./exercise2 --size 100 --key 8 --generator gaussian --order sorted --method linear
+
+exercise3_test:
+	@echo Running exercise3
+	@./exercise3 --min-size 2 --max-size 10 --size_incr 3 --n_perms 5 --n_keys 9 --generator gaussian --order sorted --method binary --output hola.txt
 clean:
 	rm -f *.o $(PROGRAMS)

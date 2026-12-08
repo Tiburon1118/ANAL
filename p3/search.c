@@ -44,47 +44,50 @@ void free_dictionary(PDICT pdict){
 
 int insert_dictionary(PDICT dict, int key){
 
-    if(!dict|| dict->n_data >= dict->size){
+    int j, operations = 0;
+
+    if (!dict || !dict->table || dict->n_data < 0 ||
+        dict->n_data >= dict->size ||
+        (dict->order != SORTED && dict->order != NOT_SORTED)) {
         return ERR;
     }
-
-    int j = dict->n_data - 1;
 
     if(dict->order == NOT_SORTED){
         dict->table[dict->n_data] = key;
         dict->n_data++;
     }else{
-
-        while (j >= 0 && dict->table[j] > key){
+        j = dict->n_data - 1;
+        while (j >= 0) {
+            operations++;
+            if (dict->table[j] <= key) break;
             dict->table[j + 1] = dict->table[j];
             j--;
-        }  
+        }
         dict->table[j + 1] = key;
         dict->n_data++;
-        }
+    }
 
-    return OK;
+    return operations;
 }
 
 
 int massive_insertion_dictionary(PDICT pdict, int* keys, int n_keys){
+    int i, operations, total_operations = 0;
 
-
-    if(!pdict || !keys || n_keys <= 0 || (pdict->n_data + n_keys) > pdict->size){
+    if (!pdict || !keys || n_keys <= 0 || pdict->n_data < 0 ||
+        n_keys > pdict->size - pdict->n_data) {
         return ERR;
     }
 
-    int i;
-
-    for(i=0; i< n_keys; i++){
-
-        if(insert_dictionary(pdict,keys[i]) == ERR){
+    for (i = 0; i < n_keys; i++) {
+        operations = insert_dictionary(pdict, keys[i]);
+        if (operations == ERR) {
             return ERR;
         }
-
+        total_operations += operations;
     }
 
-    return OK;
+    return total_operations;
 
 }
 

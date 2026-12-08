@@ -13,6 +13,8 @@
 #include "search.h"
 #include "gen.h"
 #include "permutations.h"
+#include <limits.h>
+#include <stdint.h>
 
 /**
  * Measures search performance across a range of dictionary sizes and writes
@@ -35,11 +37,17 @@ short average_search_time(pfunc_search method, char order, int size, int n_perms
     int **perms = NULL;
     int *keys = NULL;
     int i, j, pos, ob;
-    long total_ob = 0;
+    long long total_ob = 0;
+    long long total_searches;
     int min_ob = -1, max_ob = 0;
     clock_t start, end;
 
-    if (!method || !generator || !ptime || size <= 0 || n_perms <= 0 || n_keys <= 0) {
+    if (!method || !generator || !ptime || size <= 0 || n_perms <= 0 ||
+        n_keys <= 0 || (order != SORTED && order != NOT_SORTED) ||
+        (method == bin_search && order != SORTED) ||
+        (method == lin_auto_search && order != NOT_SORTED) ||
+        (long long)n_perms * n_keys > INT_MAX ||
+        (size_t)n_keys > SIZE_MAX / sizeof(*keys)) {
         return ERR;
     }
 
@@ -52,7 +60,7 @@ short average_search_time(pfunc_search method, char order, int size, int n_perms
         return ERR;
     }
 
-    keys = (int *)malloc(sizeof(int) * n_keys * n_perms);
+    keys = (int *)malloc(sizeof(*keys) * (size_t)n_keys);
     if (!keys) {
         for (i = 0; i < n_perms; i++) free(perms[i]);
         free(perms);
@@ -60,9 +68,8 @@ short average_search_time(pfunc_search method, char order, int size, int n_perms
         return ERR;
     }
 
-    generator(keys, n_keys * n_perms, size);
-
-    start = clock();
+    generator(keys, n_keys, size);
+    ptime->time = 0.0;
 
     for (i = 0; i < n_perms; i++) {
         pdict->n_data = 0;
@@ -74,9 +81,17 @@ short average_search_time(pfunc_search method, char order, int size, int n_perms
             return ERR;
         }
 
+        start = clock();
+        if (start == (clock_t)-1) {
+            free(keys);
+            for (j = 0; j < n_perms; j++) free(perms[j]);
+            free(perms);
+            free_dictionary(pdict);
+            return ERR;
+        }
         for (j = 0; j < n_keys; j++) {
-            ob = search_dictionary(pdict, keys[i * n_keys + j], &pos, method);
-            if (ob == ERR) {
+            ob = search_dictionary(pdict, keys[j], &pos, method);
+            if (ob == ERR || pos == NOT_FOUND) {
                 free(keys);
                 for (int k = 0; k < n_perms; k++) free(perms[k]);
                 free(perms);
@@ -88,14 +103,21 @@ short average_search_time(pfunc_search method, char order, int size, int n_perms
             if (min_ob == -1 || ob < min_ob) min_ob = ob;
             if (ob > max_ob) max_ob = ob;
         }
+        end = clock();
+        if (end == (clock_t)-1 || start == (clock_t)-1) {
+            free(keys);
+            for (j = 0; j < n_perms; j++) free(perms[j]);
+            free(perms);
+            free_dictionary(pdict);
+            return ERR;
+        }
+        
+        ptime->time += (double)(end - start) / CLOCKS_PER_SEC;
     }
-
-    end = clock();
-
-    long total_searches = (long)n_perms * n_keys;
+    total_searches = (long long)n_perms * n_keys;
     ptime->size = size;
     ptime->n_elems = total_searches;
-    ptime->time = (double)(end - start) / CLOCKS_PER_SEC / total_searches;
+    ptime->time /= (double)total_searches;
     ptime->average_ob = (double)total_ob / total_searches;
     ptime->min_ob = min_ob;
     ptime->max_ob = max_ob;
@@ -133,6 +155,7 @@ short generate_search_times(pfunc_search method, char order, char* file, int min
     return ERR;
   }
 
+  if (order != SORTED && order != NOT_SORTED) return ERR;
   n_times = ((max_size - min_size) / size_incr) + 1;
 
   ptime = (PTIME_AA)malloc(sizeof(TIME_AA) * n_times);
@@ -140,11 +163,12 @@ short generate_search_times(pfunc_search method, char order, char* file, int min
     return ERR;
   }
 
-  for (i = 0, size = min_size; i < n_times; i++, size += size_incr) {
+  for (i = 0, size = min_size; i < n_times; i++) {
     if (average_search_time(method, order, size, n_perms, generator, n_keys, &ptime[i]) == ERR) {
       free(ptime);
       return ERR;
     }
+    if (i + 1 < n_times) size += size_incr;
   }
 
   if (save_time_table(file, ptime, n_times) == ERR) {
