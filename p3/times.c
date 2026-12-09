@@ -205,7 +205,7 @@ short save_time_table(char *file, PTIME_AA times, int n_times) {
   }
 
   for (i = 0; i < n_times; i++) {
-    if (fprintf(fp, "%d %f %f %d %d\n",
+    if (fprintf(fp, "%d %.12f %f %d %d\n",
                 times[i].size,
                 times[i].time,
                 times[i].average_ob,
